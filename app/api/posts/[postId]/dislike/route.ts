@@ -6,7 +6,8 @@ import { NextRequest, NextResponse } from "next/server";
 export const POST = async (req:NextRequest, {params}:{params:{postId:string}}) => {
     try {
         await connectDB();
-        const userId = await req.json();
+        const { userId } = await req.json();
+        if (!userId) return NextResponse.json({ error: "User ID is required." }, { status: 400 });
         const post = await Post.findById({_id:params.postId});
         if(!post) return NextResponse.json({error:'Post not found.'});
         await post.updateOne({$pull:{likes:userId}});

@@ -1,6 +1,8 @@
-import { Bell, BriefcaseBusiness, Home, MessageCircleMore, Users } from 'lucide-react'
+ "use client";
+
+import { Bell, BriefcaseBusiness, Home, MessageCircleMore, Users, UserPlus } from 'lucide-react'
 import Link from 'next/link';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 // method-1 to create type
 // type NAVITEMS = {
 //     src:string,
@@ -21,20 +23,26 @@ const navItems:NAVITEMS[] = [
         icon: <Home />,
         text: "Home",
     },
+     {
+         src: "/network",
+          icon: <Users />,
+           text: "My Network" 
+        }, 
     {
-        src: "/",
-        icon: <Users />,
-        text: "My Network",
+        src: "/requests",
+        icon: <UserPlus />,
+        text: "Requests",
     },
+
     {
-        src: "/",
-        icon: <BriefcaseBusiness />,
-        text: "Jobs",
-    },
-    {
-        src: "/",
+        src: "/messages",
         icon: <MessageCircleMore />,
         text: "Messaging",
+    },
+    {
+        src: "/jobs",
+        icon: <BriefcaseBusiness />,
+        text: "Jobs",
     },
     {
         src: "/",
@@ -44,13 +52,38 @@ const navItems:NAVITEMS[] = [
 ]
 
 const NavItems = () => {
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/messages/unread");
+        const data = await res.json();
+        if (mounted) setUnread(data?.unread || 0);
+      } catch {
+        if (mounted) setUnread(0);
+      }
+    };
+    load();
+    const timer = setInterval(load, 15000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, []);
+
   return (
     <div className='flex gap-8'>
         {
             navItems.map((navItem, index)=>{
+                const isBell = navItem.text === "Notification";
+                const bellActive = isBell && unread > 0;
                 return (
                     <div key={index} className='flex flex-col items-center cursor-pointer text-[#666666] hover:text-black'>
-                        <span>{navItem.icon}</span>
+                        <span className={bellActive ? "text-blue-600" : ""}>
+                          {isBell ? <Bell className={bellActive ? "fill-blue-600" : ""} /> : navItem.icon}
+                        </span>
                         <Link className='text-xs' href={navItem.src}>{navItem.text}</Link>
                     </div>
                 )

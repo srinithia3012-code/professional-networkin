@@ -1,10 +1,19 @@
 import Image from "next/image";
 import React from "react";
+import Link from "next/link";
 import ProfilePhoto from "./shared/ProfilePhoto";
 import { getAllPosts } from "@/lib/serveractions";
+import connectDB from "@/lib/db";
+import { User } from "@/models/user.model";
 
 const Sidebar = async ({ user }: { user: any }) => {
   const posts = await getAllPosts();
+  let profilePhoto = user?.imageUrl || "/banner.jpg";
+  if (user?.id) {
+    await connectDB();
+    const dbUser = await User.findOne({ userId: user.id }).lean();
+    if (dbUser?.profilePhoto) profilePhoto = dbUser.profilePhoto;
+  }
   return (
     <div className="hidden md:block w-[20%] h-fit border bordergray-300 bg-white rounded-lg">
       <div className="flex relative flex-col items-center">
@@ -20,15 +29,31 @@ const Sidebar = async ({ user }: { user: any }) => {
           )}
         </div>
         <div className="my-1 absolute top-10 left-[40%]">
-          <ProfilePhoto src={user ? user?.imageUrl! : "/banner.jpg"} />
+          {user?.id ? (
+            <Link href={`/profile/${user.id}`}>
+              <ProfilePhoto src={profilePhoto} />
+            </Link>
+          ) : (
+            <ProfilePhoto src={profilePhoto} />
+          )}
         </div>
         <div className="border-b border-b-gray-300">
           <div className="p-2 mt-5 text-center">
-            <h1 className="font-bold hover:underline cursor-pointer">
-              {user
-                ? `${user?.firstName} ${user?.lastName}`
-                : "Full name"}
-            </h1>
+            {user?.id ? (
+              <Link href={`/profile/${user.id}`}>
+                <h1 className="font-bold hover:underline cursor-pointer">
+                  {user
+                    ? `${user?.firstName} ${user?.lastName}`
+                    : "Full name"}
+                </h1>
+              </Link>
+            ) : (
+              <h1 className="font-bold hover:underline cursor-pointer">
+                {user
+                  ? `${user?.firstName} ${user?.lastName}`
+                  : "Full name"}
+              </h1>
+            )}
             <p className="text-xs">@{user?.username || "username"}</p>
           </div>
         </div>

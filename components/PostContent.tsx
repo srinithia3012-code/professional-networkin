@@ -5,6 +5,9 @@ import React from 'react'
 const PostContent = ({ post }: { post: IPostDocument }) => {
   return (
     <div className='my-3'>
+      {post?.repostOf && (
+        <p className="px-4 text-xs text-gray-500">Reposted</p>
+      )}
       <p className='my-3 px-4'>{post?.description}</p>
       {
         post?.imageUrl && (

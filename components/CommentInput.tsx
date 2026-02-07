@@ -7,31 +7,45 @@ import { Button } from "./ui/button";
 import { createCommentAction } from "@/lib/serveractions";
 import { toast } from "react-toastify";
 
-const CommentInput = ({ postId }: { postId: string }) => {
+interface CommentInputProps {
+  postId: string;
+}
+
+const CommentInput: React.FC<CommentInputProps> = ({ postId }) => {
   const { user } = useUser();
+
   const commentActionHandler = async (formData: FormData) => {
     try {
       if (!user) {
-        toast.error("Please Login First");
+        toast.error("Please log in first");
         return;
       }
-      await createCommentAction(postId, formData);
+
+      const inputText = formData.get("inputText") as string;
+      if (!inputText || inputText.trim() === "") {
+        toast.error("Comment cannot be empty");
+        return;
+      }
+
+      await createCommentAction(postId, formData); // pass FormData
+      toast.success("Comment posted!");
     } catch (error) {
       console.error(error);
       toast.error("Something went wrong");
     }
   };
+
   return (
-    <form action={(formData) => commentActionHandler(formData)}>
+    <form action={commentActionHandler}>
       <div className="flex items-center gap-2">
-        <ProfilePhoto src={user?.imageUrl!} />
+        <ProfilePhoto src={user?.imageUrl ?? ""} />
         <Input
           type="text"
           name="inputText"
           placeholder="Add a comment"
-          className="rounded-full"
+          className="rounded-full flex-1"
         />
-        <Button type="submit" variant={"outline"} className="rounded-full">
+        <Button type="submit" variant="outline" className="rounded-full">
           Send
         </Button>
       </div>
