@@ -10,9 +10,13 @@ const Sidebar = async ({ user }: { user: any }) => {
   const posts = await getAllPosts();
   let profilePhoto = user?.imageUrl || "/banner.jpg";
   if (user?.id) {
-    await connectDB();
-    const dbUser = await User.findOne({ userId: user.id }).lean();
-    if (dbUser?.profilePhoto) profilePhoto = dbUser.profilePhoto;
+    try {
+      await connectDB();
+      const dbUser = await User.findOne({ userId: user.id }).lean();
+      if (dbUser?.profilePhoto) profilePhoto = dbUser.profilePhoto;
+    } catch {
+      // Keep rendering the sidebar if the database is unavailable.
+    }
   }
   return (
     <div className="hidden md:block w-[20%] h-fit border bordergray-300 bg-white rounded-lg">

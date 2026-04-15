@@ -1,29 +1,44 @@
-import mongoose, { Connection } from "mongoose";
+import mongoose from "mongoose";
 
-let isConnected: Connection | null = null;
+const MONGO_URI = process.env.MONGO_URI;
+
+if (!MONGO_URI) {
+  throw new Error("MONGO_URI is not defined in the environment");
+}
+
+type MongooseCache = {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+};
+
+declare global {
+  // eslint-disable-next-line no-var
+  var mongooseCache: MongooseCache | undefined;
+}
+
+const cached = global.mongooseCache || { conn: null, promise: null };
+
+global.mongooseCache = cached;
 
 const connectDB = async () => {
-  if (isConnected) {
-    console.log("MongoDB already connected");
-    return isConnected;
+  if (cached.conn && mongoose.connection.readyState === 1) {
+    return cached.conn;
   }
 
-  if (!process.env.MONGO_URI) {
-    throw new Error("MONGO_URI is not defined in .env");
+  if (!cached.promise) {
+    cached.promise = mongoose.connect(MONGO_URI, {
+      serverSelectionTimeoutMS: 10000,
+      socketTimeoutMS: 45000,
+      bufferCommands: false,
+    });
   }
 
   try {
-    const res = await mongoose.connect(process.env.MONGO_URI, {
-      dbName: "mydatabase", // optional, set your database name here
-      // useNewUrlParser and useUnifiedTopology are defaults in mongoose >6
-    });
-
-    isConnected = res.connection;
-    console.log("MongoDB connected successfully");
-    return isConnected;
-  } catch (err) {
-    console.error("MongoDB connection error:", err);
-    throw err; // throw so your app knows connection failed
+    cached.conn = await cached.promise;
+    return cached.conn;
+  } catch (error) {
+    cached.promise = null;
+    throw error;
   }
 };
 

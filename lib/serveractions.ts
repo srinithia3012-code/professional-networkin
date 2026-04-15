@@ -66,9 +66,9 @@ export const createPostAction = async (
 
 // Get All Posts
 export const getAllPosts = async () => {
-  await connectDB();
-
   try {
+    await connectDB();
+
     const posts = await Post.find()
       .sort({ createdAt: -1 })
       .populate({
@@ -78,6 +78,7 @@ export const getAllPosts = async () => {
 
     return JSON.parse(JSON.stringify(posts));
   } catch (error) {
+    // Render should continue even if MongoDB is temporarily unavailable.
     return [];
   }
 };
